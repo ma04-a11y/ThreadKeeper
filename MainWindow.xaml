@@ -1,0 +1,187 @@
+<Window x:Class="ThreadKeeper.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:wv2="clr-namespace:Microsoft.Web.WebView2.Wpf;assembly=Microsoft.Web.WebView2.Wpf"
+        Title="Thread Keeper" Width="1280" Height="820" MinWidth="760" MinHeight="480"
+        Background="{DynamicResource Bg}" Foreground="{DynamicResource Fg}"
+        FontFamily="Segoe UI" FontSize="13" AllowDrop="True" UseLayoutRounding="True"
+        Loaded="Window_Loaded" Closing="Window_Closing" Activated="Window_Activated"
+        PreviewKeyDown="Window_PreviewKeyDown" DragOver="Window_DragOver" Drop="Window_Drop">
+    <DockPanel>
+        <!-- Status bar -->
+        <Border DockPanel.Dock="Bottom" Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Line}"
+                BorderThickness="0,1,0,0" Padding="10,3">
+            <DockPanel>
+                <Button x:Name="StopBtn" DockPanel.Dock="Right" Content="Stop" Padding="10,1" Margin="8,0,0,0"
+                        Visibility="Collapsed" Click="Stop_Click" ToolTip="Stop the current download"/>
+                <ProgressBar x:Name="Progress" DockPanel.Dock="Right" Width="180" Height="6" Margin="8,0,0,0"
+                             Visibility="Collapsed" Foreground="{DynamicResource Accent}" Background="{DynamicResource Bg}"
+                             BorderThickness="0"/>
+                <TextBlock x:Name="StatusText" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                           Foreground="{DynamicResource SubFg}" Padding="0,3"/>
+            </DockPanel>
+        </Border>
+
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition x:Name="ListColumn" Width="360" MinWidth="260" MaxWidth="700"/>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- Left: save box, search, list -->
+            <DockPanel Grid.Column="0" Background="{DynamicResource Panel}">
+                <StackPanel DockPanel.Dock="Top" Margin="12,12,12,8">
+                    <TextBlock Text="Save a thread" FontWeight="SemiBold" Margin="0,0,0,6"/>
+                    <DockPanel>
+                        <Button x:Name="SaveBtn" DockPanel.Dock="Right" Content="Save" Margin="6,0,0,0" Padding="14,5"
+                                Style="{StaticResource AccentButton}" Click="Save_Click"/>
+                        <TextBox x:Name="UrlBox" Style="{StaticResource HintBox}" Tag="Paste a thread link (Ctrl+L)"
+                                 KeyDown="UrlBox_KeyDown"/>
+                    </DockPanel>
+                    <CheckBox x:Name="WatchNewCheck" Margin="0,8,0,0" Click="WatchNew_Click"
+                              Content="Keep checking new saves for replies"
+                              ToolTip="While the app is open, watched threads are re-checked every few minutes until they are archived or deleted."/>
+                    <Border x:Name="ClipHint" Visibility="Collapsed" Margin="0,8,0,0" Padding="8,5" CornerRadius="4"
+                            Background="{DynamicResource Bg}" BorderBrush="{DynamicResource Line}" BorderThickness="1">
+                        <DockPanel>
+                            <Button DockPanel.Dock="Right" Content="✕" Padding="6,1" Margin="4,0,0,0" BorderThickness="0"
+                                    Background="Transparent" Click="ClipDismiss_Click" ToolTip="Dismiss"/>
+                            <Button DockPanel.Dock="Right" Content="Save" Padding="10,1" Margin="6,0,0,0" Click="ClipSave_Click"/>
+                            <TextBlock x:Name="ClipHintText" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                        </DockPanel>
+                    </Border>
+                </StackPanel>
+
+                <Border DockPanel.Dock="Top" Height="1" Background="{DynamicResource Line}"/>
+
+                <StackPanel DockPanel.Dock="Top" Margin="12,10,12,6">
+                    <TextBox x:Name="SearchBox" Style="{StaticResource HintBox}" Tag="Search saved threads (Ctrl+F)"
+                             TextChanged="SearchBox_TextChanged" KeyDown="SearchBox_KeyDown"/>
+                    <WrapPanel x:Name="Chips" Margin="0,8,0,0">
+                        <RadioButton Style="{StaticResource Chip}" GroupName="f" Tag="all" Content="All" IsChecked="True" Checked="Filter_Checked"/>
+                        <RadioButton Style="{StaticResource Chip}" GroupName="f" Tag="watching" Content="Watching" Checked="Filter_Checked"/>
+                        <RadioButton Style="{StaticResource Chip}" GroupName="f" Tag="new" Content="New posts" Checked="Filter_Checked"/>
+                        <RadioButton Style="{StaticResource Chip}" GroupName="f" Tag="ended" Content="Archived / 404" Checked="Filter_Checked"/>
+                    </WrapPanel>
+                </StackPanel>
+
+                <TextBlock x:Name="CountText" DockPanel.Dock="Bottom" Margin="12,4,12,6" FontSize="11"
+                           Foreground="{DynamicResource SubFg}"/>
+
+                <ListBox x:Name="ThreadList" Background="Transparent" BorderThickness="0" Padding="6,0"
+                         HorizontalContentAlignment="Stretch" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                         VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.ScrollUnit="Pixel"
+                         SelectionChanged="ThreadList_SelectionChanged" KeyDown="ThreadList_KeyDown">
+                    <ListBox.ItemContainerStyle>
+                        <Style TargetType="ListBoxItem">
+                            <Setter Property="Foreground" Value="{DynamicResource Fg}"/>
+                            <Setter Property="Template">
+                                <Setter.Value>
+                                    <ControlTemplate TargetType="ListBoxItem">
+                                        <Border x:Name="Bd" Background="Transparent" CornerRadius="4" Padding="6,6" Margin="0,1">
+                                            <ContentPresenter/>
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource Bg}"/>
+                                            </Trigger>
+                                            <Trigger Property="IsSelected" Value="True">
+                                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource Sel}"/>
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </Setter.Value>
+                            </Setter>
+                        </Style>
+                    </ListBox.ItemContainerStyle>
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="56"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <Border Width="56" Height="56" Background="{DynamicResource Line}" VerticalAlignment="Top">
+                                    <Image Source="{Binding Thumb}" Stretch="UniformToFill"/>
+                                </Border>
+                                <StackPanel Grid.Column="1" Margin="10,0,0,0">
+                                    <TextBlock TextTrimming="CharacterEllipsis">
+                                        <Run Text="{Binding BoardLabel, Mode=OneWay}" Foreground="{DynamicResource Accent}" FontWeight="Bold"/>
+                                        <Run Text="{Binding Title, Mode=OneWay}" FontWeight="SemiBold"/>
+                                    </TextBlock>
+                                    <TextBlock Text="{Binding Snippet}" Visibility="{Binding SnippetVisibility}" FontSize="12"
+                                               Foreground="{DynamicResource SubFg}" TextWrapping="Wrap" MaxHeight="34"
+                                               TextTrimming="CharacterEllipsis" Margin="0,1,0,0"/>
+                                    <TextBlock FontSize="11" Margin="0,3,0,0" TextTrimming="CharacterEllipsis">
+                                        <Run Text="{Binding StatusLabel, Mode=OneWay}" Foreground="{Binding StatusBrush, Mode=OneWay}" FontWeight="SemiBold"/>
+                                        <Run Text="{Binding UnseenLabel, Mode=OneWay}" Foreground="{DynamicResource Accent}" FontWeight="Bold"/>
+                                        <Run Text="{Binding Stats, Mode=OneWay}" Foreground="{DynamicResource SubFg}"/>
+                                    </TextBlock>
+                                </StackPanel>
+                            </Grid>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                    <ListBox.ContextMenu>
+                        <ContextMenu x:Name="ListMenu" Opened="ListMenu_Opened">
+                            <MenuItem Header="Check for new posts" InputGestureText="F5" Click="Refresh_Click"/>
+                            <MenuItem x:Name="ListWatchItem" Header="Watch" IsCheckable="True" Click="ListWatch_Click"/>
+                            <Separator/>
+                            <MenuItem x:Name="ListArchiveItem" Header="Look for missing posts on archive sites" Click="CheckArchives_Click"/>
+                            <Separator/>
+                            <MenuItem Header="Open on 4chan" Click="OpenFourChan_Click"/>
+                            <MenuItem x:Name="ListOpenArchiveItem" Header="Open on archive" Click="OpenArchive_Click"/>
+                            <MenuItem Header="Copy link" Click="CopyLink_Click"/>
+                            <MenuItem Header="Show in folder" Click="OpenFolder_Click"/>
+                            <Separator/>
+                            <MenuItem Header="Delete…" InputGestureText="Del" Click="Delete_Click"/>
+                        </ContextMenu>
+                    </ListBox.ContextMenu>
+                </ListBox>
+            </DockPanel>
+
+            <GridSplitter Grid.Column="1" Width="5" HorizontalAlignment="Center" VerticalAlignment="Stretch"
+                          Background="{DynamicResource Line}" ResizeBehavior="PreviousAndNext" ShowsPreview="False"/>
+
+            <!-- Right: toolbar + viewer -->
+            <DockPanel Grid.Column="2">
+                <Border DockPanel.Dock="Top" Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Line}"
+                        BorderThickness="0,0,0,1" Padding="12,8">
+                    <DockPanel>
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                            <Button x:Name="RefreshBtn" Content="⟳ Check now" Margin="6,0,0,0" Click="Refresh_Click"
+                                    ToolTip="Check this thread for new posts and missing files (F5)"/>
+                            <ToggleButton x:Name="WatchBtn" Content="Watch" Margin="6,0,0,0" Click="Watch_Click"
+                                          ToolTip="Keep checking this thread for new posts while the app is open"/>
+                            <Button x:Name="OpenWebBtn" Content="Open on 4chan" Margin="6,0,0,0" Click="OpenWeb_Click"/>
+                            <Button x:Name="FolderBtn" Content="Folder" Margin="6,0,0,0" Click="OpenFolder_Click"
+                                    ToolTip="Show this thread's files in Explorer"/>
+                            <Button x:Name="DeleteBtn" Content="Delete" Margin="6,0,0,0" Click="Delete_Click"
+                                    ToolTip="Move this saved thread to the Recycle Bin"/>
+                            <Button x:Name="MenuBtn" Content="⚙" Margin="6,0,0,0" Padding="9,5" Click="MenuBtn_Click"
+                                    ToolTip="Settings"/>
+                        </StackPanel>
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock x:Name="TitleText" FontSize="15" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
+                                       Text="Thread Keeper"/>
+                            <TextBlock x:Name="SubtitleText" FontSize="11" Foreground="{DynamicResource SubFg}"
+                                       TextTrimming="CharacterEllipsis"/>
+                        </StackPanel>
+                    </DockPanel>
+                </Border>
+
+                <Grid>
+                    <wv2:WebView2 x:Name="Web" Visibility="Collapsed"/>
+                    <StackPanel x:Name="EmptyState" VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="460">
+                        <TextBlock Text="&gt;&gt;" FontSize="54" FontWeight="Bold" Foreground="{DynamicResource Good}"
+                                   HorizontalAlignment="Center"/>
+                        <TextBlock x:Name="EmptyTitle" Text="No thread selected" FontSize="18" FontWeight="SemiBold"
+                                   HorizontalAlignment="Center" Margin="0,4,0,10"/>
+                        <TextBlock x:Name="EmptyBody" TextWrapping="Wrap" TextAlignment="Center" Foreground="{DynamicResource SubFg}"
+                                   LineHeight="20"/>
+                    </StackPanel>
+                </Grid>
+            </DockPanel>
+        </Grid>
+    </DockPanel>
+</Window>

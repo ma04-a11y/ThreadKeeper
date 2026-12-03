@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en" data-theme="blue">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Thread</title>
+<link rel="stylesheet" href="viewer.css?v={{v}}">
+</head>
+<body>
+<header id="bar" hidden>
+  <div id="bar-info"></div>
+  <div id="bar-tools">
+    <button id="btn-new" hidden title="Jump to the first post you haven't seen (N)"></button>
+    <span class="find-wrap"><input id="find" type="search" placeholder="Filter posts…  Ctrl+F" spellcheck="false" autocomplete="off"><span id="find-count"></span></span>
+    <button id="btn-files" class="toggle" title="Only show posts with a file">With files</button>
+    <button id="btn-gallery" class="toggle" title="All files as a grid (G)">Gallery</button>
+    <button id="btn-top" title="Top (Home)">▲</button>
+    <button id="btn-bottom" title="Bottom (End)">▼</button>
+  </div>
+</header>
+<main id="thread"></main>
+<section id="gallery" hidden></section>
+<div id="nothing" hidden>No posts match.</div>
+<button id="back" hidden title="Back to where you were (Backspace)">↩ Back</button>
+<div id="preview" hidden></div>
+<div id="toast" hidden></div>
+<div id="lightbox" hidden>
+  <div id="lb-stage"></div>
+  <div id="lb-caption"></div>
+  <button id="lb-prev" class="lb-nav" title="Previous (←)">‹</button>
+  <button id="lb-next" class="lb-nav" title="Next (→)">›</button>
+  <button id="lb-close" title="Close (Esc)">✕</button>
+</div>
+<script src="viewer.js?v={{v}}"></script>
+</body>
+</html>
