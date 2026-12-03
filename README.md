@@ -1,8 +1,21 @@
 # Thread Keeper
 
-A Windows app that saves 4chan threads to your PC and lets you read them offline.
+A Windows app that saves 4chan threads to your PC and lets you read them offline: every post and full-size file,
+files linked from posts (catbox, vocaroo, …), and threads that were already deleted, recovered from archive sites.
 
-**Install:** run `publish\ThreadKeeper-Setup-1.0.0.exe` (about 18 MB). Or skip installing: `publish\ThreadKeeper.exe` is a single standalone file (about 28 MB) that includes .NET, so you can copy it anywhere and run it on its own. Either way it only needs the Microsoft Edge WebView2 Runtime, which comes with Windows 10 and 11.
+## Install
+Download from the [latest release](https://github.com/ma04-a11y/ThreadKeeper/releases/latest). Needs 64-bit Windows 10 or 11.
+
+- **`ThreadKeeper-Setup-<version>.exe`** (installer, recommended): installs just for you, with no admin prompt, and adds
+  a Start menu shortcut. To update, run a newer installer; it closes Thread Keeper if it's open. To remove it, go to
+  Settings → Apps → Thread Keeper → Uninstall. Your saved threads and settings are kept.
+- **`ThreadKeeper.exe`** (portable): one file that runs from anywhere (a USB stick, a folder of your choice) without installing.
+
+Nothing else needs installing: .NET is built in, and the other requirement, Microsoft Edge WebView2, comes with Windows
+10 and 11. If a PC lacks it, the installer offers Microsoft's download page.
+
+The downloads aren't code-signed, so the first time you run one, Windows may say *"Windows protected your PC"*.
+Click **More info**, then **Run anyway**.
 
 ## Saving threads
 - Paste a thread link into the box and press **Save** (or Enter). Any of these work:
@@ -12,8 +25,9 @@ A Windows app that saves 4chan threads to your PC and lets you read them offline
   or press **Save** on the "Copied link" bar that appears when you switch to the app with a thread link on the clipboard.
 - What gets saved: every post (the raw JSON from 4chan's read-only API), every full image/video, country/board flags,
   and the board's spoiler images. No thumbnails: the viewer and the list scale the full files down instead.
-- **Watching:** with *Keep checking new saves for replies* ticked, a new save is re-checked every 5 minutes
-  (⚙ → *Check watched threads every*) while the app is open, until the thread is archived or deleted.
+- **Watching:** with *Keep checking new saves for replies* ticked (under the link box), threads you save are watched:
+  checked for new posts every 5 minutes (⚙ → *Check watched threads every*) while the app is open, until the thread
+  is archived or deleted.
   Toggle per thread with **Watch**. **Check now** (F5) fetches new posts and retries any missing files.
 - **Nothing is lost when 4chan deletes things.** Posts deleted on 4chan after you saved them stay in your copy, marked
   *Deleted on 4chan*. Files 4chan removes stay too (*deleted on 4chan*). Dead `>>123` links to posts you still have work again.
@@ -43,16 +57,11 @@ A Windows app that saves 4chan threads to your PC and lets you read them offline
   any zip tool opens it, and unzipping it in place gives the normal folder back. If an archive check finds new posts
   or files, the thread is unpacked first and packed again later. Turn off in ⚙ → *Pack archived and 404 threads
   into one file*.
-- **Original files.** Earlier versions re-encoded images of finished threads to save a few percent, which changed their
-  MD5. On start, those threads are checked file by file; each file that doesn't match 4chan's MD5 is downloaded again
-  (from 4chan, or from an archive site once the thread is gone) and replaced only if the download matches. Busy
-  archive servers are waited out, and anything they still refuse is tried again on the next start. Files that can't
-  be found anywhere keep the re-encoded copy (same pixels, different MD5).
 - **Files from links.** Files that posts link to are saved too: catbox, litterbox, vocaroo, imgur, pomf, uguu, qu.ax,
   pixeldrain, streamable, and any direct link to a picture, video or sound (up to 200 MB each, with or without
   `https://`). They show under the post (pictures and videos open in the viewer, sounds get a player) and in the
   gallery. Links whose file is already gone are noted and not tried again; ones that fail are retried on later checks.
-  Threads saved earlier get one pass on the next start. YouTube and similar sites aren't downloaded.
+  YouTube and similar sites aren't downloaded.
   Turn off in ⚙ → *Save files from links*.
 - 4chan's API rules are respected: at most one API request per second, `If-Modified-Since` so unchanged threads cost nothing,
   3 parallel file downloads, MD5 check on every full file.
@@ -84,10 +93,10 @@ Default library: `Documents\4chan Threads` (change with ⚙ → *Library folder�
     meta.json     list info: subject, counts, status, watching, last check
     view.json     your reading position / what you've seen
     media\        <tim>.<ext>  (full images, webm, mp4)
-    thumbs\       only from older versions, for files whose full version was never available
     links\        files from links in posts (catbox-<id>.png, vocaroo-<id>.mp3, …)
     links.json    which link became which file (or that it was gone)
-    thread.zip    instead of thread.json/media/thumbs/links once the thread is packed (meta.json and view.json stay outside)
+    thread.zip    replaces thread.json, media\, links\ and links.json once the thread is packed
+                  (meta.json and view.json stay outside it)
   _flags\         flag images shared by all threads
     spoilers\     spoiler-<board><n>.png / spoiler.png
 ```
@@ -107,26 +116,34 @@ Settings live in `%APPDATA%\ThreadKeeper\settings.json`.
 | G / N / Backspace | Gallery / first new post / back (viewer) |
 | ← → Esc | Previous / next / close (image viewer) |
 
-## Sharing
-Send people `ThreadKeeper-Setup-1.0.0.exe`. It:
-- installs just for them, with no admin prompt, into `%LOCALAPPDATA%\Programs\Thread Keeper` (the first screen also offers "Install for all users", which needs admin);
-- adds a Start menu shortcut (desktop shortcut optional) and an entry in Settings > Apps for uninstalling;
-- offers Microsoft's download page if the PC is missing the WebView2 Runtime;
-- when run again with a newer version, closes Thread Keeper if it's open and updates it in place.
-
-Uninstalling removes only the program: saved threads and settings (`%APPDATA%\ThreadKeeper`) stay.
-
-The installer isn't code-signed, so Windows SmartScreen may say "Windows protected your PC" the first time someone runs it. They can click **More info**, then **Run anyway**. Signing it with a code-signing certificate (and, over time, download reputation) stops that warning.
-
-## Build
-Builds both the standalone exe and the installer (needs [Inno Setup 6](https://jrsoftware.org/isinfo.php)):
+## Building from source
+Needs the [.NET 9 SDK](https://dotnet.microsoft.com/download/dotnet/9.0) on Windows. To run it straight from the source:
+```powershell
+dotnet run
+```
+To build the release files (the installer step also needs [Inno Setup 6](https://jrsoftware.org/isinfo.php)):
 ```powershell
 powershell -ExecutionPolicy Bypass -File installer\build.ps1
 ```
-Only the standalone exe:
+This writes both downloads to the `publish` folder: `ThreadKeeper.exe` (portable, about 28 MB) and
+`ThreadKeeper-Setup-<version>.exe` (installer, about 18 MB). For just the portable exe, without Inno Setup:
 ```powershell
 dotnet publish -p:PublishProfile=Standalone
 ```
-The profile (`Properties\PublishProfiles\Standalone.pubxml`) builds one self-contained, compressed `publish\ThreadKeeper.exe` for 64-bit Windows. To keep it small it trims unused parts of .NET, leaves out debugging files, old Windows themes and other translations, and stores WPF as plain IL. Add `-p:TkPlainIL=false` to keep WPF's precompiled code instead: about 35 MB, and the window opens roughly 0.7 s sooner.
+How they're kept small:
+- **Portable exe.** The publish profile (`Properties\PublishProfiles\Standalone.pubxml`) bundles .NET into the one
+  file. It trims unused parts of .NET and leaves out debugging files, old Windows themes and other languages. It also
+  stores WPF as plain IL rather than precompiled code. Add `-p:TkPlainIL=false` to keep the precompiled code instead:
+  the file is about 35 MB, and the window opens about 0.7 s sooner.
+- **Installer.** `installer\ThreadKeeper.iss` carries an uncompressed copy of the same exe, because the installer's own
+  compression does better (18 MB to download instead of 24; about 60 MB once installed).
 
-The installer (`installer\ThreadKeeper.iss`) carries an uncompressed build of the same exe, because the installer's own compression does better than .NET's: about 18 MB to download instead of 24. Installed, it takes about 60 MB. To release a new version, raise `<Version>` in `ThreadKeeper.csproj` and rebuild. Never change the installer's `AppId`: that's how a new installer finds the old installation.
+**Releasing a new version:**
+1. Raise `<Version>` in `ThreadKeeper.csproj`.
+2. Run `installer\build.ps1`.
+3. Attach both files from `publish` to a new GitHub release.
+
+Never change the `AppId` in the installer script: it's how a new installer finds and updates the old installation.
+
+## License
+[GPL-3.0](LICENSE). Thread Keeper is an independent project, not affiliated with 4chan or any archive site.
