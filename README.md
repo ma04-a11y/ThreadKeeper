@@ -4,17 +4,17 @@ A Windows app that saves 4chan threads to your PC and lets you read them offline
 files linked from posts (catbox, vocaroo, …), and threads that were already deleted, recovered from archive sites.
 
 ## Install
-Download from the [latest release](https://github.com/ma04-a11y/ThreadKeeper/releases/latest). Needs 64-bit Windows 10 or 11.
+Download **`ThreadKeeper-Setup-<version>.exe`** from the [latest release](https://github.com/ma04-a11y/ThreadKeeper/releases/latest)
+and run it. Needs 64-bit Windows 10 or 11.
 
-- **`ThreadKeeper-Setup-<version>.exe`** (installer, recommended): installs just for you, with no admin prompt, and adds
-  a Start menu shortcut. To update, run a newer installer; it closes Thread Keeper if it's open. To remove it, go to
-  Settings → Apps → Thread Keeper → Uninstall. Your saved threads and settings are kept.
-- **`ThreadKeeper.exe`** (portable): one file that runs from anywhere (a USB stick, a folder of your choice) without installing.
+- It installs just for you, with no admin prompt, and adds a Start menu shortcut.
+- To update, run a newer setup; it closes Thread Keeper if it's open.
+- To remove it, go to Settings → Apps → Thread Keeper → Uninstall. Your saved threads and settings are kept.
 
 Nothing else needs installing: .NET is built in, and the other requirement, Microsoft Edge WebView2, comes with Windows
-10 and 11. If a PC lacks it, the installer offers Microsoft's download page.
+10 and 11. If a PC lacks it, the setup offers Microsoft's download page.
 
-The downloads aren't code-signed, so the first time you run one, Windows may say *"Windows protected your PC"*.
+The setup isn't code-signed, so the first time you run it, Windows may say *"Windows protected your PC"*.
 Click **More info**, then **Run anyway**.
 
 ## Saving threads
@@ -103,7 +103,8 @@ Default library: `Documents\4chan Threads` (change with ⚙ → *Library folder�
 Everything is plain files (or standard zips), so you can back up or move the folder freely. **Delete** moves a thread folder to the Recycle Bin.
 Settings live in `%APPDATA%\ThreadKeeper\settings.json`.
 
-`ThreadKeeper.exe --library "D:\Some folder"` uses another library for one run without changing the setting.
+To use another library for one run without changing the setting, start it with `--library`:
+`"%LOCALAPPDATA%\Programs\Thread Keeper\ThreadKeeper.exe" --library "D:\Some folder"`.
 
 ## Shortcuts
 | Key | Action |
@@ -125,8 +126,9 @@ To build the release files (the installer step also needs [Inno Setup 6](https:/
 ```powershell
 powershell -ExecutionPolicy Bypass -File installer\build.ps1
 ```
-This writes both downloads to the `publish` folder: `ThreadKeeper.exe` (portable, about 28 MB) and
-`ThreadKeeper-Setup-<version>.exe` (installer, about 18 MB). For just the portable exe, without Inno Setup:
+This writes `ThreadKeeper-Setup-<version>.exe` (the setup, about 18 MB) to the `publish` folder, along with
+`ThreadKeeper.exe`, a portable copy (about 28 MB) that runs without installing. For just the portable exe, without
+Inno Setup:
 ```powershell
 dotnet publish -p:PublishProfile=Standalone
 ```
@@ -141,7 +143,7 @@ How they're kept small:
 **Releasing a new version:**
 1. Raise `<Version>` in `ThreadKeeper.csproj`.
 2. Run `installer\build.ps1`.
-3. Attach both files from `publish` to a new GitHub release.
+3. Attach `publish\ThreadKeeper-Setup-<version>.exe` to a new GitHub release.
 
 Never change the `AppId` in the installer script: it's how a new installer finds and updates the old installation.
 
