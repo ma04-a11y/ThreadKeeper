@@ -66,20 +66,52 @@
                     </WrapPanel>
                 </StackPanel>
 
-                <TextBlock x:Name="CountText" DockPanel.Dock="Bottom" Margin="12,4,12,6" FontSize="11"
-                           Foreground="{DynamicResource SubFg}"/>
+                <DockPanel DockPanel.Dock="Bottom" Margin="12,4,8,6">
+                    <Button x:Name="SortBtn" DockPanel.Dock="Right" Click="SortBtn_Click" Padding="6,1" FontSize="11"
+                            Background="Transparent" BorderBrush="Transparent" Foreground="{DynamicResource SubFg}"
+                            ToolTip="Change the order of the list"/>
+                    <TextBlock x:Name="CountText" FontSize="11" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                               Foreground="{DynamicResource SubFg}"/>
+                </DockPanel>
 
-                <ListBox x:Name="ThreadList" Background="Transparent" BorderThickness="0" Padding="6,0"
+                <ListBox x:Name="ThreadList" Background="Transparent" BorderThickness="0" Padding="0"
                          HorizontalContentAlignment="Stretch" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                          VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.ScrollUnit="Pixel"
+                         VirtualizingPanel.IsVirtualizingWhenGrouping="True"
                          SelectionChanged="ThreadList_SelectionChanged" KeyDown="ThreadList_KeyDown">
+                    <!-- No border (WPF's own template keeps 1px), so the scrollbar sits flush like the viewer's. -->
+                    <ListBox.Template>
+                        <ControlTemplate TargetType="ListBox">
+                            <ScrollViewer Focusable="False" Padding="{TemplateBinding Padding}"
+                                          CanContentScroll="{TemplateBinding ScrollViewer.CanContentScroll}"
+                                          HorizontalScrollBarVisibility="{TemplateBinding ScrollViewer.HorizontalScrollBarVisibility}"
+                                          VerticalScrollBarVisibility="{TemplateBinding ScrollViewer.VerticalScrollBarVisibility}">
+                                <ItemsPresenter/>
+                            </ScrollViewer>
+                        </ControlTemplate>
+                    </ListBox.Template>
+                    <!-- Grouped by board (sort menu): "/co/ – Comics & Cartoons   12" above each board's threads. -->
+                    <ListBox.GroupStyle>
+                        <GroupStyle>
+                            <GroupStyle.HeaderTemplate>
+                                <DataTemplate>
+                                    <DockPanel Margin="12,10,14,3">
+                                        <TextBlock DockPanel.Dock="Right" Text="{Binding ItemCount}" FontSize="11"
+                                                   Foreground="{DynamicResource SubFg}" VerticalAlignment="Center"/>
+                                        <TextBlock Text="{Binding Name}" FontSize="12" FontWeight="Bold"
+                                                   Foreground="{DynamicResource Accent}" TextTrimming="CharacterEllipsis"/>
+                                    </DockPanel>
+                                </DataTemplate>
+                            </GroupStyle.HeaderTemplate>
+                        </GroupStyle>
+                    </ListBox.GroupStyle>
                     <ListBox.ItemContainerStyle>
                         <Style TargetType="ListBoxItem">
                             <Setter Property="Foreground" Value="{DynamicResource Fg}"/>
                             <Setter Property="Template">
                                 <Setter.Value>
                                     <ControlTemplate TargetType="ListBoxItem">
-                                        <Border x:Name="Bd" Background="Transparent" CornerRadius="4" Padding="6,6" Margin="0,1">
+                                        <Border x:Name="Bd" Background="Transparent" CornerRadius="4" Padding="6,6" Margin="6,1">
                                             <ContentPresenter/>
                                         </Border>
                                         <ControlTemplate.Triggers>

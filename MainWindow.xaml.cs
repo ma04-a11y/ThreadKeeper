@@ -66,7 +66,8 @@ public partial class MainWindow : Window
 
         _view = CollectionViewSource.GetDefaultView(_items);
         _view.Filter = o => o is ThreadItem t && PassesFilter(t);
-        _view.SortDescriptions.Add(new SortDescription(nameof(ThreadItem.AddedAt), ListSortDirection.Descending));
+        ThreadSort.Apply(_view, _s.ListSort, _s.ListSortReversed, _s.ListGroupByBoard);
+        UpdateSortLabel();
         ThreadList.ItemsSource = _view;
 
         WatchNewCheck.IsChecked = _s.WatchNewThreads;
@@ -333,6 +334,7 @@ public partial class MainWindow : Window
     }
 
     void SendTheme() => Post(new { type = "theme", theme = Themes.Normalize(_s.Theme).ToLowerInvariant() });
+    void SendPrefs() => Post(new { type = "prefs", hoverExpand = _s.HoverExpand });
 
     /// <summary>Sends the current thread to the viewer. preserve = keep the scroll position (refresh).</summary>
     void ShowCurrent(bool preserve)
@@ -429,6 +431,7 @@ public partial class MainWindow : Window
             case "ready":
                 _webReady = true;
                 SendTheme();
+                SendPrefs();
                 ShowCurrent(preserve: false);
                 break;
 
@@ -853,7 +856,7 @@ public partial class MainWindow : Window
         else if (e.Key is Key.Down or Key.Enter && ThreadList.Items.Count > 0)
         {
             if (ThreadList.SelectedIndex < 0) ThreadList.SelectedIndex = 0;
-            (ThreadList.ItemContainerGenerator.ContainerFromIndex(ThreadList.SelectedIndex) as ListBoxItem)?.Focus();
+            (ThreadList.ItemContainerGenerator.ContainerFromItem(ThreadList.SelectedItem) as ListBoxItem)?.Focus();
             e.Handled = true;
         }
     }
@@ -1076,7 +1079,7 @@ public partial class MainWindow : Window
         if (ThreadList.Items.Count > 0)
         {
             ThreadList.SelectedIndex = Math.Min(Math.Max(0, index), ThreadList.Items.Count - 1);
-            (ThreadList.ItemContainerGenerator.ContainerFromIndex(ThreadList.SelectedIndex) as ListBoxItem)?.Focus();
+            (ThreadList.ItemContainerGenerator.ContainerFromItem(ThreadList.SelectedItem) as ListBoxItem)?.Focus();
         }
         else
         {
@@ -1225,6 +1228,22 @@ public partial class MainWindow : Window
         }
         menu.Items.Add(theme);
 
+        var hover = new MenuItem
+        {
+            Header = "Show full-size picture on hover",
+            IsCheckable = true,
+            IsChecked = _s.HoverExpand,
+            ToolTip = "Hovering over a picture or video in a thread shows it at full size, or as tall as the viewer " +
+                      "if that's smaller.",
+        };
+        hover.Click += (_, _) =>
+        {
+            _s.HoverExpand = hover.IsChecked;
+            _s.Save();
+            SendPrefs();
+        };
+        menu.Items.Add(hover);
+
         var pack = new MenuItem
         {
             Header = "Pack archived and 404 threads into one file",
@@ -1300,6 +1319,51 @@ public partial class MainWindow : Window
         menu.Items.Add(checkAll);
 
         menu.IsOpen = true;
+    }
+
+    // ───────────────────────────── list order ─────────────────────────────
+
+    void SortBtn_Click(object sender, RoutedEventArgs e)
+    {
+        var menu = new ContextMenu { PlacementTarget = SortBtn, Placement = PlacementMode.Top };
+        var current = ThreadSort.Get(_s.ListSort);
+        foreach (var o in ThreadSort.All)
+        {
+            var mi = new MenuItem { Header = o.Label, IsCheckable = true, IsChecked = o == current };
+            mi.Click += (_, _) => SetSort(o.Key, _s.ListSortReversed, _s.ListGroupByBoard);
+            menu.Items.Add(mi);
+        }
+        menu.Items.Add(new Separator());
+        var rev = new MenuItem { Header = "Reverse order", IsCheckable = true, IsChecked = _s.ListSortReversed };
+        rev.Click += (_, _) => SetSort(_s.ListSort, rev.IsChecked, _s.ListGroupByBoard);
+        menu.Items.Add(rev);
+        var group = new MenuItem
+        {
+            Header = "Group by board", IsCheckable = true, IsChecked = _s.ListGroupByBoard,
+            ToolTip = "Boards in the order of 4chan's front page, each sorted as chosen above.",
+        };
+        group.Click += (_, _) => SetSort(_s.ListSort, _s.ListSortReversed, group.IsChecked);
+        menu.Items.Add(group);
+        menu.IsOpen = true;
+    }
+
+    void SetSort(string key, bool reversed, bool byBoard)
+    {
+        _s.ListSort = ThreadSort.Get(key).Key;
+        _s.ListSortReversed = reversed;
+        _s.ListGroupByBoard = byBoard;
+        _s.Save();
+        ThreadSort.Apply(_view, _s.ListSort, _s.ListSortReversed, _s.ListGroupByBoard);
+        UpdateSortLabel();
+        if (ThreadList.SelectedItem != null) ThreadList.ScrollIntoView(ThreadList.SelectedItem);
+    }
+
+    void UpdateSortLabel()
+    {
+        var o = ThreadSort.Get(_s.ListSort);
+        // The arrow shows which way the list runs: ↓ biggest/newest/Z first, ↑ smallest/oldest/A first.
+        bool desc = o.Descending != _s.ListSortReversed;
+        SortBtn.Content = $"{(_s.ListGroupByBoard ? "By board, " : "Sort: ")}{o.Label.Replace(" (A–Z)", "")} {(desc ? "↓" : "↑")}";
     }
 
     void SetTheme(string name)

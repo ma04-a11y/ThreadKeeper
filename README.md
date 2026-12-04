@@ -69,6 +69,10 @@ Click **More info**, then **Run anyway**.
 ## Reading
 - Left: saved threads with search (subject, first post, board, number) and filters *Watching*, *New posts*, *Archived / 404*.
   "+N new" shows posts that arrived since you last opened a thread; they're tagged **new** and **N** jumps to the first one.
+- **Sort** (under the list): date saved, last new posts, thread started, replies, files or title (A–Z), each with
+  *Reverse order*. **Group by board** puts each board's threads under its own heading, with the boards in the order of
+  4chan's front page (Japanese Culture, Video Games, Interests, Creative, Other, Misc., Adult) and the threads inside
+  each one in the chosen order. The list keeps itself in order as threads get new posts.
 - **Reading position is remembered** per thread.
 - Quote links: hover for a preview, click to jump (**↩ Back** or Backspace returns). Backlinks are shown in each post header.
   Links to other saved threads open them here, at the quoted post: cross-thread quotes, dead links (`>>123` whose
@@ -77,6 +81,9 @@ Click **More info**, then **Run anyway**.
 - Images show at 4chan's thumbnail size, drawn from the full file as you scroll; videos and GIFs show their
   first frame. Spoilered files show the board's own spoiler image (e.g. /co/'s), like on 4chan.
 - Click an image/video to open the viewer (← → to step through, click image for 100%, Esc to close).
+- **Full-size picture on hover** (⚙ → *Show full-size picture on hover*): hovering over a picture or video shows it at
+  its own resolution, or as tall as the viewer if that's smaller, so the whole picture is always in view (a very wide
+  one is also kept within the viewer's width). Videos play muted.
   Click a file name to open it in your default app (Shift+click: show in Explorer).
 - **Gallery** (G): every file in the thread as a grid. **With files**: only posts that have one.
   **Filter posts** (Ctrl+F in the viewer): show only posts containing some text.

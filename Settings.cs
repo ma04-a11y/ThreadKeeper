@@ -20,6 +20,13 @@ public sealed class Settings
 
     [System.Text.Json.Serialization.JsonIgnore]
     public IReadOnlyList<ArchiveSite> EffectiveArchives => Archives is { Count: > 0 } a ? a : ArchiveSite.Defaults();
+    /// <summary>Thread list order: one of ThreadSort.Keys ("saved", "updated", "started", …).</summary>
+    public string ListSort { get; set; } = "saved";
+    public bool ListSortReversed { get; set; }
+    /// <summary>Group the thread list by board, in the order of 4chan's front page.</summary>
+    public bool ListGroupByBoard { get; set; }
+    /// <summary>Hovering over a picture in the viewer shows it full size (or as tall as the viewer, if that's smaller).</summary>
+    public bool HoverExpand { get; set; }
     public double Zoom { get; set; } = 1.0;
     public double ListWidth { get; set; } = 360;
     public double? WinLeft { get; set; }

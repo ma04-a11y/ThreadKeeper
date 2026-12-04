@@ -30,6 +30,20 @@ public sealed class ThreadItem : INotifyPropertyChanged
     public ThreadRef Ref => Meta.Ref;
     public DateTimeOffset AddedAt => Meta.AddedAt;
 
+    // Sort keys for the list (see ThreadSort).
+    /// <summary>When new posts last arrived in this copy (or when it was saved).</summary>
+    public DateTimeOffset UpdatedAt => Meta.LastChanged ?? Meta.AddedAt;
+    /// <summary>When the thread was started on 4chan (Unix time of the first post).</summary>
+    public long StartedAt => Meta.OpTime;
+    public int Replies => Math.Max(0, Meta.Posts - 1);
+    public int Files => Meta.Images;
+    /// <summary>Where the board is on 4chan's front page (for grouping by board).</summary>
+    public int BoardRank => Boards.Rank(Meta.Board);
+    /// <summary>The group a thread is in when grouped by board: "/co/ – Comics &amp; Cartoons".</summary>
+    public string BoardHeading => Boards.Heading(Meta.Board);
+    /// <summary>Title for A–Z order: case-insensitive, ignoring leading quotes, '>' and other punctuation.</summary>
+    public string TitleKey => new string(Title.SkipWhile(c => !char.IsLetterOrDigit(c)).ToArray()).ToLowerInvariant();
+
     public bool Busy
     {
         get => _busy;
@@ -280,5 +294,55 @@ static class ListThumbs
         t.Start();
         t.Join(TimeSpan.FromSeconds(10));
         return result;
+    }
+}
+
+/// <summary>The thread list's sort orders. Each has a natural direction; "Reverse order" flips it.</summary>
+public static class ThreadSort
+{
+    public sealed record Order(string Key, string Label, string Property, bool Descending);
+
+    public static readonly Order[] All =
+    [
+        new("saved", "Date saved", nameof(ThreadItem.AddedAt), true),
+        new("updated", "Last new posts", nameof(ThreadItem.UpdatedAt), true),
+        new("started", "Thread started", nameof(ThreadItem.StartedAt), true),
+        new("replies", "Replies", nameof(ThreadItem.Replies), true),
+        new("files", "Files", nameof(ThreadItem.Files), true),
+        new("title", "Title (A–Z)", nameof(ThreadItem.TitleKey), false),
+    ];
+
+    public static Order Get(string? key) => All.FirstOrDefault(o => o.Key == key) ?? All[0];
+
+    /// <summary>
+    /// Sets the view's order: the chosen key, then newest saved first for ties. Grouped by board, the groups run in
+    /// the order of 4chan's front page and the chosen order applies inside each one.
+    /// </summary>
+    public static void Apply(System.ComponentModel.ICollectionView view, string? key, bool reversed, bool byBoard)
+    {
+        var o = Get(key);
+        using (view.DeferRefresh())
+        {
+            view.SortDescriptions.Clear();
+            view.GroupDescriptions.Clear();
+            if (byBoard)
+            {
+                // Groups appear in the order of their first item, so sort by the board's place first.
+                view.SortDescriptions.Add(new SortDescription(nameof(ThreadItem.BoardRank), ListSortDirection.Ascending));
+                view.SortDescriptions.Add(new SortDescription(nameof(ThreadItem.BoardHeading), ListSortDirection.Ascending));
+                view.GroupDescriptions.Add(new System.Windows.Data.PropertyGroupDescription(nameof(ThreadItem.BoardHeading)));
+            }
+            view.SortDescriptions.Add(new SortDescription(o.Property,
+                o.Descending != reversed ? ListSortDirection.Descending : ListSortDirection.Ascending));
+            if (o.Property != nameof(ThreadItem.AddedAt))
+                view.SortDescriptions.Add(new SortDescription(nameof(ThreadItem.AddedAt), ListSortDirection.Descending));
+        }
+        // Re-sort as items change (new posts, a thread's title arriving, …), not only when the order is picked.
+        if (view is ICollectionViewLiveShaping live && live.CanChangeLiveSorting)
+        {
+            live.LiveSortingProperties.Clear();
+            foreach (var sd in view.SortDescriptions) live.LiveSortingProperties.Add(sd.PropertyName);
+            live.IsLiveSorting = true;
+        }
     }
 }

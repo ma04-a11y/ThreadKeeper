@@ -17,6 +17,17 @@ public static class Themes
         ["Dark"] = new("#1D1F21", "#25272B", "#C5C8C6", "#8B9096", "#3B3E43", "#81A2BE", "#111214", "#353A42", "#18191B", "#B5BD68", "#DE935F", "#CC6666"),
     };
 
+    /// <summary>
+    /// Scrollbar colours, matching the viewer's (Edge's own scrollbar, light or dark per theme):
+    /// track, thumb/arrows, hovered, dragged.
+    /// </summary>
+    static readonly Dictionary<string, string[]> Scroll = new()
+    {
+        ["Blue"] = ["#FCFCFC", "#8B8B8B", "#787878", "#666666"],
+        ["Tan"] = ["#FCFCFC", "#8B8B8B", "#787878", "#666666"],
+        ["Dark"] = ["#2C2C2C", "#9F9F9F", "#B8B8B8", "#CCCCCC"],
+    };
+
     public static string Normalize(string? name) =>
         Names.FirstOrDefault(n => string.Equals(n, name, StringComparison.OrdinalIgnoreCase)) ?? "Blue";
 
@@ -38,6 +49,11 @@ public static class Themes
         Set("Good", p.Good);
         Set("Warn", p.Warn);
         Set("Bad", p.Bad);
+        var sb = Scroll[Normalize(name)];
+        Set("SbTrack", sb[0]);
+        Set("SbThumb", sb[1]);
+        Set("SbThumbHover", sb[2]);
+        Set("SbThumbPressed", sb[3]);
 
         void Set(string key, string hex)
         {

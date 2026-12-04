@@ -789,6 +789,7 @@
     lb.hidden = false;
     document.body.classList.add('lb-open');
     hidePreview();
+    hideHover();
     renderLightbox();
   }
 
@@ -903,6 +904,81 @@
     if (a && !(e.relatedTarget && a.contains(e.relatedTarget))) hidePreview();
   });
 
+  // ───────────── full-size picture on hover (⚙ option) ─────────────
+  // Shown at the file's own resolution, or as tall as the viewer if that's smaller (and never wider than the
+  // viewer), so the whole picture is always in view.
+
+  const prefs = { hoverExpand: false };
+  const hoverEl = h('div', { id: 'hoverimg', hidden: true });
+  document.body.append(hoverEl);
+  const mouse = { x: 0, y: 0 };
+  let hoverFor = null, hoverW = 0, hoverH = 0;
+
+  function hideHover() {
+    if (!hoverFor) return;
+    if (hoverFor._title != null) { hoverFor.title = hoverFor._title; hoverFor._title = null; }
+    hoverFor = null;
+    hoverEl.hidden = true;
+    for (const v of hoverEl.querySelectorAll('video')) { v.pause(); v.removeAttribute('src'); v.load(); }
+    hoverEl.replaceChildren();
+  }
+
+  function showHover(a) {
+    const m = T && T.media[+a.dataset.idx];
+    if (!m || !m.full) return;
+    hoverFor = a;
+    a._title = a.title;   // the file-name tooltip would sit on top of the picture
+    a.removeAttribute('title');
+    const video = isVideo(m.p.ext);
+    const el = video ? h('video', { src: m.full, autoplay: true, loop: true }) : h('img', { src: m.full, alt: '' });
+    if (video) el.muted = true;
+    hoverEl.replaceChildren(el);
+    hoverW = m.p.w || 0;
+    hoverH = m.p.h || 0;
+    if (hoverW && hoverH) { hoverEl.hidden = false; placeHover(); return; }
+    // Files from links don't come with a size: wait for it.
+    el.addEventListener(video ? 'loadedmetadata' : 'load', () => {
+      if (hoverFor !== a) return;
+      hoverW = el.naturalWidth || el.videoWidth;
+      hoverH = el.naturalHeight || el.videoHeight;
+      if (!hoverW || !hoverH) return;
+      hoverEl.hidden = false;
+      placeHover();
+    });
+  }
+
+  function placeHover() {
+    if (!hoverFor || !hoverW) return;
+    const vw = document.documentElement.clientWidth, vh = innerHeight;   // the viewer, minus its scrollbar
+    // The file's own pixels, or the viewer's height if that's smaller; a very wide picture also fits the width.
+    const scale = Math.min(1 / (window.devicePixelRatio || 1), vh / hoverH, vw / hoverW);
+    const w = hoverW * scale, ht = hoverH * scale;
+    // Beside the pointer if it fits, else on its other side, else as far over as it needs to go.
+    let x = mouse.x + 24;
+    if (x + w > vw) x = mouse.x - 24 - w >= 0 ? mouse.x - 24 - w : Math.max(0, vw - w);
+    const y = Math.max(0, Math.min(mouse.y - ht / 2, vh - ht));
+    hoverEl.style.cssText = `left:${x}px;top:${y}px;width:${w}px;height:${ht}px`;
+  }
+
+  document.addEventListener('mouseover', (e) => {
+    if (!prefs.hoverExpand || !lb.hidden) return;
+    const a = e.target.closest && e.target.closest('a.thumb[data-idx]');
+    if (!a || a === hoverFor) return;
+    hideHover();
+    mouse.x = e.clientX; mouse.y = e.clientY;
+    showHover(a);
+  });
+  document.addEventListener('mouseout', (e) => {
+    if (!hoverFor) return;
+    const a = e.target.closest && e.target.closest('a.thumb[data-idx]');
+    if (a === hoverFor && !(e.relatedTarget && a.contains(e.relatedTarget))) hideHover();
+  });
+  document.addEventListener('mousemove', (e) => {
+    mouse.x = e.clientX; mouse.y = e.clientY;
+    if (hoverFor) placeHover();
+  }, { passive: true });
+  addEventListener('resize', placeHover);
+
   // ───────────── clicks ─────────────
 
   document.addEventListener('click', (e) => {
@@ -984,8 +1060,9 @@
       const m = e.data;
       if (!m || typeof m !== 'object') return;
       if (m.type === 'theme') document.documentElement.dataset.theme = m.theme;
-      else if (m.type === 'thread') loadThread(m);
-      else if (m.type === 'clear') clearThread();
+      else if (m.type === 'prefs') { prefs.hoverExpand = !!m.hoverExpand; if (!prefs.hoverExpand) hideHover(); }
+      else if (m.type === 'thread') { hideHover(); loadThread(m); }
+      else if (m.type === 'clear') { hideHover(); clearThread(); }
       else if (m.type === 'goto') jumpWithBack(m.post);
       else if (m.type === 'lookup') applyLookup(m);
     });

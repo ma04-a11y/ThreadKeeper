@@ -4,6 +4,7 @@
   --hl: #d6bad0; --hl-line: #ba9dbf; --bar: rgba(214, 218, 240, .96); --bar-line: #b7c5d9;
   --btn: #eef2ff; --btn-hover: #c2caec; --accent: #34345c; --accent-fg: #fff;
   --new: #117743; --del: #c0262d; --code: #fff; --chip: #fff; --shadow: rgba(0,0,0,.25);
+  color-scheme: light;   /* scrollbars etc. follow the thread theme, not Windows dark mode */
 }
 :root[data-theme="tan"] {
   --bg: #ffffee; --fg: #800000; --muted: #8a5a44; --reply: #f0e0d6; --reply-line: #d9bfb7;
@@ -11,6 +12,7 @@
   --hl: #f0c0b0; --hl-line: #d99f91; --bar: rgba(240, 224, 214, .96); --bar-line: #d9bfb7;
   --btn: #ffffee; --btn-hover: #e9cdbe; --accent: #800000; --accent-fg: #fff;
   --new: #117743; --del: #c0262d; --code: #fff; --chip: #fff;
+  color-scheme: light;
 }
 :root[data-theme="dark"] {
   --bg: #1d1f21; --fg: #c5c8c6; --muted: #8b9096; --reply: #282a2e; --reply-line: #3b3e43;
@@ -210,3 +212,10 @@ a.thumb .linkpic { display: block; max-width: 250px; max-height: 250px; width: a
 .reply a.thumb .linkpic { max-width: 200px; max-height: 200px; }
 .linkfiles audio { width: 320px; max-width: 100%; height: 36px; margin-top: 2px; }
 .com a.ext.saved::after { content: " (saved)"; font-size: 85%; opacity: .7; }
+
+/* ── full-size picture on hover (⚙ option) ── */
+#hoverimg {
+  position: fixed; z-index: 70; pointer-events: none; background: var(--bg);
+  box-shadow: 0 2px 14px var(--shadow, rgba(0,0,0,.35));
+}
+#hoverimg img, #hoverimg video { display: block; width: 100%; height: 100%; }
