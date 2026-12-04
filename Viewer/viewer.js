@@ -608,6 +608,7 @@
     const same = T && T.key === key;
     const anchor = same && m.preserve ? captureAnchor() : null;
     const openTim = !lb.hidden && T && T.media[lbIdx] ? T.media[lbIdx].p.tim : null;
+    const expanded = same ? [...threadEl.querySelectorAll('.expanded')].map((b) => b._file) : [];
     const posts = (m.data && m.data.posts) || [];
 
     T = {
@@ -645,6 +646,11 @@
       if (mode.gallery) setGallery(false);
     }
     render(m.newAfter);
+    for (const f of expanded) {
+      const i = T.media.findIndex((x) => x.fullRel === f);
+      const a = i >= 0 && threadEl.querySelector(`a.thumb[data-idx="${i}"]`);
+      if (a) expandFile(a, false);
+    }
     applyFilter();
     if (T.lookups.size) send({ type: 'lookup', key: T.key, items: [...T.lookups.keys()] });
     document.title = `/${m.board}/ ${m.no}`;
@@ -754,6 +760,10 @@
 
   function setGallery(on) {
     mode.gallery = on;
+    if (on) {
+      hideHover();
+      for (const v of threadEl.querySelectorAll('.expanded video')) v.pause();   // the thread is hidden meanwhile
+    }
     $('#btn-gallery').classList.toggle('on', on);
     galleryEl.hidden = !on;
     threadEl.hidden = on;
@@ -818,14 +828,14 @@
       content = h('div', { class: 'lb-note' }, 'This file was not saved.');
     }
     lbStage.replaceChildren(content);
-    lbCaption.replaceChildren(
+    lbCaption.replaceChildren(...[
       h('span', { class: 'dim' }, `${lbIdx + 1} / ${T.media.length}   `),
       decode(p.filename) + p.ext, h('span', { class: 'dim' }, `  ${size(p.fsize)}${p.w ? `, ${p.w}×${p.h}` : ''}  ·  `),
       it.link ? h('a', { href: '#', 'data-lbext': it.link, title: it.link }, 'from ' + it.host) : null,
       it.link ? h('span', { class: 'dim' }, '  ·  ') : null,
       h('a', { href: '#', 'data-lbgoto': p.no }, 'No.' + p.no),
       it.full ? h('span', { class: 'dim' }, '  ·  ') : null,
-      it.full ? h('a', { href: '#', 'data-file': it.fullRel, class: 'lbopen' }, 'Open file') : null);
+      it.full ? h('a', { href: '#', 'data-file': it.fullRel, class: 'lbopen' }, 'Open file') : null].filter((x) => x != null));   // (replaceChildren would print null as text)
     $('#lb-prev').hidden = lbIdx === 0;
     $('#lb-next').hidden = lbIdx === T.media.length - 1;
   }
@@ -892,6 +902,9 @@
     if (r.top >= bar.offsetHeight && r.bottom <= innerHeight && !target.closest('[hidden]')) return;   // already on screen
     const clone = target.cloneNode(true);
     lazy.copyInto(target, clone);
+    // Previews show thumbnails, not expanded files (a copied video would start playing).
+    for (const b of clone.querySelectorAll('.expanded')) b.remove();
+    for (const t of clone.querySelectorAll('a.thumb.is-expanded')) t.classList.remove('is-expanded');
     clone.removeAttribute('id');
     clone.classList.remove('hl', 'qhl', 'idhl');
     preview.replaceChildren(clone);
@@ -961,7 +974,7 @@
   }
 
   document.addEventListener('mouseover', (e) => {
-    if (!prefs.hoverExpand || !lb.hidden) return;
+    if (!prefs.hoverExpand || !lb.hidden || mode.gallery) return;
     const a = e.target.closest && e.target.closest('a.thumb[data-idx]');
     if (!a || a === hoverFor) return;
     hideHover();
@@ -979,10 +992,60 @@
   }, { passive: true });
   addEventListener('resize', placeHover);
 
+  // ───────────── click to expand in place (the gallery opens the viewer instead) ─────────────
+  // Like 4chan: the thumbnail is swapped for the full file, at its own resolution but never wider than the post
+  // has room for. Clicking the picture (or "Close" under a video) puts the thumbnail back.
+
+  function expandFile(a, play = true) {
+    const m = T && T.media[+a.dataset.idx];
+    if (!m || !m.full) { openLightbox(+a.dataset.idx); return; }   // nothing to expand: the viewer says why
+    hideHover();
+    const video = isVideo(m.p.ext);
+    let el;
+    if (video) {
+      el = h('video', { src: m.full, controls: true, loop: true });
+      el.volume = volume;
+      el.autoplay = play;
+      el.addEventListener('volumechange', () => {
+        volume = el.muted ? volume : el.volume;
+        try { localStorage.setItem('volume', String(volume)); } catch (e) { }
+      });
+    } else {
+      el = h('img', { src: m.full, alt: '' });
+    }
+    // The file's own pixels (as on 4chan, one image pixel per screen pixel), capped by the post's width in CSS.
+    const dpr = window.devicePixelRatio || 1;
+    const size = (w) => { if (w) el.style.width = w / dpr + 'px'; };
+    if (m.p.w) size(m.p.w);
+    else el.addEventListener(video ? 'loadedmetadata' : 'load', () => size(el.naturalWidth || el.videoWidth), { once: true });
+    const box = h('div', { class: 'expanded' }, el,
+      video ? h('a', { href: '#', class: 'collapse' }, 'Close') : null);
+    box._file = m.fullRel;
+    box._thumb = a;
+    a.classList.add('is-expanded');
+    a.after(box);
+  }
+
+  function collapseFile(box) {
+    for (const v of box.querySelectorAll('video')) { v.pause(); v.removeAttribute('src'); v.load(); }
+    const a = box._thumb;
+    box.remove();
+    a.classList.remove('is-expanded');
+    // A tall picture may have been scrolled past: bring its post (from the header) back into view.
+    const top = (a.closest('.pc') || a).getBoundingClientRect().top;
+    if (top < bar.getBoundingClientRect().bottom) window.scrollBy(0, top - bar.getBoundingClientRect().bottom - 6);
+  }
+
   // ───────────── clicks ─────────────
 
   document.addEventListener('click', (e) => {
     if (e.target.closest('#lightbox') || e.target.closest('#bar-tools') || e.target === backBtn) return;
+    const ex = e.target.closest('.expanded');
+    if (ex) {
+      // A video's own controls handle clicks on it; the picture itself, or "Close", shrinks it back.
+      if (e.target.tagName === 'IMG' || e.target.classList.contains('collapse')) { e.preventDefault(); collapseFile(ex); }
+      return;
+    }
     const a = e.target.closest('a, .posterid');
     if (!a) return;
     e.preventDefault();
@@ -997,7 +1060,10 @@
       }
       return;
     }
-    if (a.classList.contains('thumb')) { openLightbox(+a.dataset.idx); return; }
+    if (a.classList.contains('thumb')) {
+      if (a.closest('#gallery')) openLightbox(+a.dataset.idx); else expandFile(a);
+      return;
+    }
     if (a.classList.contains('postno')) {
       const text = '>>' + a.dataset.no;
       if (navigator.clipboard) navigator.clipboard.writeText(text).then(() => showToast('Copied ' + text), () => { });

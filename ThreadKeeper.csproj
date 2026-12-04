@@ -10,7 +10,7 @@
     <RootNamespace>ThreadKeeper</RootNamespace>
     <ApplicationIcon>app.ico</ApplicationIcon>
     <Product>Thread Keeper</Product>
-    <Version>1.0.1</Version>
+    <Version>1.0.2</Version>
     <PublishReferencesDocumentationFiles>false</PublishReferencesDocumentationFiles>
     <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
     <!-- Don't read the git repository at build time: .NET's reader can't open SHA-256 repositories (like this

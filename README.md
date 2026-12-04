@@ -80,10 +80,12 @@ Click **More info**, then **Run anyway**.
   threads offer to save them or open them on 4chan.
 - Images show at 4chan's thumbnail size, drawn from the full file as you scroll; videos and GIFs show their
   first frame. Spoilered files show the board's own spoiler image (e.g. /co/'s), like on 4chan.
-- Click an image/video to open the viewer (← → to step through, click image for 100%, Esc to close).
-- **Full-size picture on hover** (⚙ → *Show full-size picture on hover*): hovering over a picture or video shows it at
-  its own resolution, or as tall as the viewer if that's smaller, so the whole picture is always in view (a very wide
-  one is also kept within the viewer's width). Videos play muted.
+- Click an image or video to expand it in place, at its own resolution but no wider than the post has room for
+  (videos get controls). Click the picture again, or *Close* under a video, to shrink it back.
+- In the **Gallery**, clicking a file opens the viewer instead (← → to step through, click image for 100%, Esc to close).
+- **Full-size picture on hover** (⚙ → *Show full-size picture on hover*): hovering over a picture or video in a thread
+  shows it at its own resolution, or as tall as the viewer if that's smaller, so the whole picture is always in view (a
+  very wide one is also kept within the viewer's width). Videos play muted. Not used in the gallery.
   Click a file name to open it in your default app (Shift+click: show in Explorer).
 - **Gallery** (G): every file in the thread as a grid. **With files**: only posts that have one.
   **Filter posts** (Ctrl+F in the viewer): show only posts containing some text.

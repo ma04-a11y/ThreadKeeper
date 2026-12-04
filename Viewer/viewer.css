@@ -219,3 +219,12 @@ a.thumb .linkpic { display: block; max-width: 250px; max-height: 250px; width: a
   box-shadow: 0 2px 14px var(--shadow, rgba(0,0,0,.35));
 }
 #hoverimg img, #hoverimg video { display: block; width: 100%; height: 100%; }
+
+/* ── a picture expanded in place (click a thumbnail) ── */
+a.thumb.is-expanded { display: none; }
+.expanded { float: left; margin: 3px 18px 6px 0; max-width: 100%; line-height: 0; }
+.reply .expanded { margin: 3px 14px 4px 2px; }
+.linkfiles .expanded { float: none; margin: 2px 0 0; }
+.expanded img, .expanded video { display: block; max-width: 100%; height: auto; }
+.expanded img { cursor: zoom-out; }
+.expanded .collapse { display: inline-block; line-height: normal; font-size: 12px; margin-top: 3px; }

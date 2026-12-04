@@ -154,7 +154,7 @@ public partial class MainWindow : Window
     {
         try
         {
-            var viewerDir = ExtractViewer();
+            LoadViewer();
             var dataDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
                 "ThreadKeeper", "WebView2");
             var env = await CoreWebView2Environment.CreateAsync(null, dataDir);
@@ -174,10 +174,14 @@ public partial class MainWindow : Window
         core.Settings.IsStatusBarEnabled = false;
         core.Settings.IsGeneralAutofillEnabled = false;
         core.Settings.IsPasswordAutosaveEnabled = false;
-        core.SetVirtualHostNameToFolderMapping(ViewerHost, ViewerDir, CoreWebView2HostResourceAccessKind.Allow);
         MapLibrary();
+        core.AddWebResourceRequestedFilter($"https://{ViewerHost}/*", CoreWebView2WebResourceContext.All);
         core.AddWebResourceRequestedFilter($"https://{PackHost}/*", CoreWebView2WebResourceContext.All);
-        core.WebResourceRequested += OnPackRequest;
+        core.WebResourceRequested += (s, e) =>
+        {
+            if (new Uri(e.Request.Uri).Host.Equals(ViewerHost, StringComparison.OrdinalIgnoreCase)) OnViewerRequest(e);
+            else OnPackRequest(s, e);
+        };
 
         core.NavigationStarting += (_, a) =>
         {
@@ -198,33 +202,54 @@ public partial class MainWindow : Window
         core.Navigate($"https://{ViewerHost}/viewer.html?v={_viewerStamp}");
     }
 
-    static string ViewerDir => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ThreadKeeper", "viewer");
-
     string _viewerStamp = "";
+    readonly Dictionary<string, byte[]> _viewerFiles = new(StringComparer.OrdinalIgnoreCase);
 
-    /// <summary>Copies the embedded viewer page to %LOCALAPPDATA%; a content hash busts WebView2's cache.</summary>
-    string ExtractViewer()
+    /// <summary>
+    /// The viewer page (embedded in the exe), served to WebView2 from memory by OnViewerRequest. It used to be
+    /// copied to a folder and mapped to the host name, but WebView2 started refusing that folder (ERR_ACCESS_DENIED,
+    /// "denied: …\viewer\viewer.html"), so no folder is involved any more. A content hash busts WebView2's cache.
+    /// </summary>
+    void LoadViewer()
     {
-        Directory.CreateDirectory(ViewerDir);
         var asm = Assembly.GetExecutingAssembly();
-        var files = new Dictionary<string, byte[]>();
         foreach (var name in asm.GetManifestResourceNames().Where(n => n.StartsWith("tkviewer.")))
         {
             using var s = asm.GetManifestResourceStream(name)!;
             using var ms = new MemoryStream();
             s.CopyTo(ms);
-            files[name["tkviewer.".Length..]] = ms.ToArray();
+            _viewerFiles[name["tkviewer.".Length..]] = ms.ToArray();
         }
-        _viewerStamp = Convert.ToHexString(SHA1.HashData(files.OrderBy(f => f.Key).SelectMany(f => f.Value).ToArray()))[..10];
-        foreach (var (file, bytes) in files)
+        _viewerStamp = Convert.ToHexString(SHA1.HashData(_viewerFiles.OrderBy(f => f.Key).SelectMany(f => f.Value).ToArray()))[..10];
+        foreach (var file in _viewerFiles.Keys.Where(f => f.EndsWith(".html")).ToList())
+            _viewerFiles[file] = Encoding.UTF8.GetBytes(Encoding.UTF8.GetString(_viewerFiles[file]).Replace("{{v}}", _viewerStamp));
+
+        // The copy older versions left in %LOCALAPPDATA%\ThreadKeeper\viewer isn't used any more.
+        try
         {
-            var data = bytes;
-            if (file.EndsWith(".html"))
-                data = Encoding.UTF8.GetBytes(Encoding.UTF8.GetString(bytes).Replace("{{v}}", _viewerStamp));
-            File.WriteAllBytes(Path.Combine(ViewerDir, file), data);
+            var old = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ThreadKeeper", "viewer");
+            if (Directory.Exists(old)) Directory.Delete(old, true);
         }
-        return ViewerDir;
+        catch (Exception) { }
+    }
+
+    /// <summary>https://viewer.threadkeeper.example/{file}: viewer.html, viewer.css or viewer.js, from memory.</summary>
+    void OnViewerRequest(CoreWebView2WebResourceRequestedEventArgs e)
+    {
+        var env = Web.CoreWebView2.Environment;
+        var file = new Uri(e.Request.Uri).AbsolutePath.TrimStart('/');
+        if (!_viewerFiles.TryGetValue(file, out var body))
+        {
+            e.Response = env.CreateWebResourceResponse(null, 404, "Not Found", "");
+            return;
+        }
+        var type = Path.GetExtension(file).ToLowerInvariant() switch
+        {
+            ".html" => "text/html; charset=utf-8", ".css" => "text/css; charset=utf-8",
+            ".js" => "text/javascript; charset=utf-8", _ => "application/octet-stream",
+        };
+        e.Response = env.CreateWebResourceResponse(new MemoryStream(body), 200, "OK",
+            $"Content-Type: {type}\nContent-Length: {body.Length}");
     }
 
     void MapLibrary()
