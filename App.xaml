@@ -86,20 +86,20 @@
                                 <RowDefinition Height="*"/>
                                 <RowDefinition Height="15"/>
                             </Grid.RowDefinitions>
-                            <RepeatButton Style="{StaticResource SbArrow}" Command="ScrollBar.LineUpCommand"
+                            <RepeatButton Style="{StaticResource SbArrow}" Command="{x:Static ScrollBar.LineUpCommand}"
                                           Tag="M0,5 L4.5,0 L9,5 Z"/>
                             <Track x:Name="PART_Track" Grid.Row="1" IsDirectionReversed="True">
                                 <Track.DecreaseRepeatButton>
-                                    <RepeatButton Style="{StaticResource SbPage}" Command="ScrollBar.PageUpCommand"/>
+                                    <RepeatButton Style="{StaticResource SbPage}" Command="{x:Static ScrollBar.PageUpCommand}"/>
                                 </Track.DecreaseRepeatButton>
                                 <Track.IncreaseRepeatButton>
-                                    <RepeatButton Style="{StaticResource SbPage}" Command="ScrollBar.PageDownCommand"/>
+                                    <RepeatButton Style="{StaticResource SbPage}" Command="{x:Static ScrollBar.PageDownCommand}"/>
                                 </Track.IncreaseRepeatButton>
                                 <Track.Thumb>
                                     <Thumb Style="{StaticResource SbThumbStyle}" Margin="3"/>
                                 </Track.Thumb>
                             </Track>
-                            <RepeatButton Grid.Row="2" Style="{StaticResource SbArrow}" Command="ScrollBar.LineDownCommand"
+                            <RepeatButton Grid.Row="2" Style="{StaticResource SbArrow}" Command="{x:Static ScrollBar.LineDownCommand}"
                                           Tag="M0,0 L9,0 L4.5,5 Z"/>
                         </Grid>
                     </ControlTemplate>
@@ -120,20 +120,20 @@
                                         <ColumnDefinition Width="*"/>
                                         <ColumnDefinition Width="15"/>
                                     </Grid.ColumnDefinitions>
-                                    <RepeatButton Style="{StaticResource SbArrow}" Command="ScrollBar.LineLeftCommand"
+                                    <RepeatButton Style="{StaticResource SbArrow}" Command="{x:Static ScrollBar.LineLeftCommand}"
                                                   Tag="M5,0 L0,4.5 L5,9 Z"/>
                                     <Track x:Name="PART_Track" Grid.Column="1">
                                         <Track.DecreaseRepeatButton>
-                                            <RepeatButton Style="{StaticResource SbPage}" Command="ScrollBar.PageLeftCommand"/>
+                                            <RepeatButton Style="{StaticResource SbPage}" Command="{x:Static ScrollBar.PageLeftCommand}"/>
                                         </Track.DecreaseRepeatButton>
                                         <Track.IncreaseRepeatButton>
-                                            <RepeatButton Style="{StaticResource SbPage}" Command="ScrollBar.PageRightCommand"/>
+                                            <RepeatButton Style="{StaticResource SbPage}" Command="{x:Static ScrollBar.PageRightCommand}"/>
                                         </Track.IncreaseRepeatButton>
                                         <Track.Thumb>
                                             <Thumb Style="{StaticResource SbThumbStyle}" Margin="3"/>
                                         </Track.Thumb>
                                     </Track>
-                                    <RepeatButton Grid.Column="2" Style="{StaticResource SbArrow}" Command="ScrollBar.LineRightCommand"
+                                    <RepeatButton Grid.Column="2" Style="{StaticResource SbArrow}" Command="{x:Static ScrollBar.LineRightCommand}"
                                                   Tag="M0,0 L5,4.5 L0,9 Z"/>
                                 </Grid>
                             </ControlTemplate>

@@ -29,10 +29,17 @@ public partial class App : Application
         catch { }
     }
 
+    static bool _showingError;
+
     static void OnUnhandled(object sender, DispatcherUnhandledExceptionEventArgs e)
     {
         LogError(e.Exception);
-        MessageBox.Show(e.Exception.Message, "Thread Keeper — unexpected error", MessageBoxButton.OK, MessageBoxImage.Warning);
         e.Handled = true;
+        // One message at a time: the box keeps the window running, so an error in layout or drawing would
+        // otherwise happen again behind it, open another box, and so on until the app crashes.
+        if (_showingError) return;
+        _showingError = true;
+        try { MessageBox.Show(e.Exception.Message, "Thread Keeper — unexpected error", MessageBoxButton.OK, MessageBoxImage.Warning); }
+        finally { _showingError = false; }
     }
 }
